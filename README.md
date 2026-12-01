@@ -999,7 +999,7 @@ Follow the author's numbered series in order. The first three are the highest pr
 
 ## Supplement: additional network foundations
 
-I audited all 60 unique destinations in the [Computer Networks left-hand navigation](https://www.geeksforgeeks.org/computer-networks/basics-computer-networking/), including the topic articles and linked notes, interview material, and course pages. The guide already covers subnetting, routing, ARP, TCP/UDP, ports, DNS/DHCP, firewalls, VLANs, cloud networking, and containers. The map below distinguishes existing coverage from concepts expanded here. Explanations and diagrams are original summaries; linked question banks and course promotions are not duplicated.
+The [Computer Networks left-hand navigation](https://www.geeksforgeeks.org/computer-networks/basics-computer-networking/) includes topic articles, notes, interview material, and course pages. This guide compares their accessible topics with its existing coverage of subnetting, routing, ARP, TCP/UDP, ports, DNS/DHCP, firewalls, VLANs, cloud networking, and containers. The map below distinguishes existing coverage from concepts expanded here. Explanations and diagrams are original summaries; question banks and course promotions are not duplicated.
 
 | Navigation area | Existing guide coverage | Expanded here |
 |---|---|---|
@@ -1159,6 +1159,19 @@ flowchart LR
 
 The data-link layer provides **node-to-node** delivery on one link. Its **MAC** functions govern link addressing and access to a shared medium; **LLC** is a useful model for services offered upward, though real standards organize these functions differently. Framing, error detection, and link-level flow control are link-protocol responsibilities.
 
+**How a switch learns:** A switch records a frame's source MAC address and incoming port in a table for that VLAN. If the destination is known, it forwards the frame to the matching port; if it is an unknown unicast, it floods the frame to other eligible ports in the same VLAN. A reply lets the switch learn the other host's location. Entries age out, and broadcasts are also flooded within the VLAN.
+
+```mermaid
+flowchart LR
+  A["Host A"] -->|"Frame: A to B"| S["Switch: learn A on port 1"]
+  S -->|"B unknown: flood in VLAN"| B["Host B"]
+  S -->|"Flood to other eligible port"| C["Host C"]
+  B -->|"Reply: learn B on port 2"| S
+  S -->|"Later A-to-B frames: port 2"| B
+```
+
+Redundant switch links can form **Layer 2 loops**, causing repeated broadcasts and unstable MAC-table entries. Spanning Tree Protocol (STP) prevents loops by placing selected redundant ports in a non-forwarding state; a topology change can activate an alternate path. VLANs and STP must be configured consistently across switches.
+
 | Switching approach | How it works | Trade-off |
 |---|---|---|
 | Circuit | Reserves a path or capacity for a session. | Predictable resources, but reserved capacity may sit idle. |
@@ -1187,7 +1200,7 @@ flowchart LR
 | IP packet | Uses source and destination IP addresses for delivery across networks. Routers make forwarding decisions from the destination prefix. |
 | TCP segment / UDP datagram | Uses port numbers to identify transport endpoints on a host. |
 
-**Framing** marks where a link-layer frame begins and ends; protocols use techniques such as length fields or delimiters. Error detection can identify corruption, while retransmission and link-level flow control are protocol-dependent. Some full-duplex protocols **piggyback** an acknowledgment onto a data frame traveling in the reverse direction, avoiding a separate acknowledgment frame when practical.
+**Framing** marks where a link-layer frame begins and ends; protocols use techniques such as length fields or delimiters. Some delimiter-based protocols use **byte stuffing** or **bit stuffing** so data cannot be mistaken for a frame boundary; the receiver removes the inserted escape bytes or bits. Error detection can identify corruption, while retransmission and link-level flow control are protocol-dependent. Some full-duplex protocols **piggyback** an acknowledgment onto a data frame traveling in the reverse direction, avoiding a separate acknowledgment frame when practical.
 
 An IPv4 header carries control information as well as addresses. Important fields to recognize include:
 
@@ -1200,6 +1213,8 @@ An IPv4 header carries control information as well as addresses. Important field
 - **DSCP/ECN:** can mark traffic class and congestion information; markings only help when the network honors them.
 
 IPv6 has a different, simplified base header and uses a hop limit instead of TTL. IPv6 routers do not fragment packets in transit.
+
+**Path MTU discovery** helps a sender find a packet size that can travel across the entire route. In IPv4, a router that cannot forward a packet with the "don't fragment" bit set can return an ICMP fragmentation-needed message; in IPv6, a router can return an ICMPv6 packet-too-big message. The sender can then reduce packet size. Filtering these messages can produce a path-MTU black hole, where small packets work but larger transfers stall. Packetization-layer discovery is another approach when supported.
 
 Address delivery types are also useful to distinguish:
 
@@ -1268,6 +1283,25 @@ Application protocols define the messages and services applications use:
 | NFS / TFTP | Share files on managed networks / provide simple file transfer in constrained environments. |
 
 Telnet and traditional FTP can expose credentials or content without additional protection; do not treat them as secure by default. TFTP has few built-in protections and belongs only in controlled designs. SFTP is a different file-transfer protocol that runs over SSH. MIME describes message content and multipart boundaries, while SMTP, IMAP, and POP3 perform mail transport or access functions. Legacy services such as IRC, NNTP, LPD, and X display are useful to recognize when encountered, but are not core protocols for a new beginner network.
+
+**Example email journey:** A mail client submits a message to its outgoing mail service, commonly using authenticated SMTP submission on TCP 587. The sending server looks up the recipient domain's DNS **MX records** to find mail exchangers, then typically transfers the message to a recipient server using SMTP on TCP 25. The recipient reads it through IMAP, POP3, or webmail. TLS use and enforcement depend on the servers and their configuration; SMTP alone does not guarantee end-to-end encryption.
+
+```mermaid
+sequenceDiagram
+  participant Sender as Sender's mail client
+  participant Out as Sending mail server
+  participant DNS as DNS
+  participant In as Recipient mail server
+  participant Reader as Recipient's mail client
+  Sender->>Out: Submit message using SMTP
+  Out->>DNS: Look up recipient domain MX records
+  DNS-->>Out: Mail exchanger names
+  Out->>In: Transfer message using SMTP
+  Reader->>In: Access mail using IMAP or POP3
+  In-->>Reader: Message
+```
+
+**HTTP versions:** HTTP/1.1 and HTTP/2 commonly use TCP; HTTP/2 can multiplex multiple requests over one connection, although loss in TCP can delay delivery across its streams. HTTP/3 uses QUIC over UDP, with independent stream delivery and integrated TLS 1.3. All three use HTTP request and response semantics; actual protocol selection depends on client, server, and network support.
 
 A **content delivery network (CDN)** caches eligible content at distributed edge locations. DNS or anycast may direct a client toward an edge; a cache hit is served there, while a miss may be fetched from the origin. Exact selection and cache behavior depend on the CDN and configuration.
 
