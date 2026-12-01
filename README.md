@@ -2,6 +2,29 @@
 
 A practical, beginner-friendly guide for Windows, macOS, Linux, on-premises networks, AWS, Azure, Google Cloud, Docker, and Kubernetes.
 
+## Table of contents
+
+- [1. Start with the big picture](#1-start-with-the-big-picture)
+- [2. Layers: where does a problem belong?](#2-layers-where-does-a-problem-belong)
+- [3. IP addresses, local networks, and gateways](#3-ip-addresses-local-networks-and-gateways)
+- [4. Subnetting step by step](#4-subnetting-step-by-step)
+- [5. DNS and DHCP](#5-dns-and-dhcp)
+- [6. TCP, UDP, ports, TLS, and HTTP](#6-tcp-udp-ports-tls-and-http)
+- [7. Routing, NAT, firewalls, and load balancers](#7-routing-nat-firewalls-and-load-balancers)
+- [8. On-premises networking](#8-on-premises-networking)
+- [9. Inspect networking on your own computer](#9-inspect-networking-on-your-own-computer)
+- [10. A common cloud vocabulary](#10-a-common-cloud-vocabulary)
+- [11. AWS VPC networking](#11-aws-vpc-networking)
+- [12. Azure virtual networking](#12-azure-virtual-networking)
+- [13. Google Cloud VPC and subnet networking](#13-google-cloud-vpc-and-subnet-networking)
+- [14. Docker networking](#14-docker-networking)
+- [15. Kubernetes networking](#15-kubernetes-networking)
+- [16. A repeatable troubleshooting method](#16-a-repeatable-troubleshooting-method)
+- [17. Architect's design checklist](#17-architects-design-checklist)
+- [18. Practice questions](#18-practice-questions)
+- [19. Twelve-week learning plan](#19-twelve-week-learning-plan)
+- [20. Official references and further study](#20-official-references-and-further-study)
+
 ---
 
 ## 1. Start with the big picture
