@@ -23,6 +23,7 @@ A practical, beginner-friendly guide for Windows, macOS, Linux, on-premises netw
 - [17. Architect's design checklist](#17-architects-design-checklist)
 - [18. Practice questions](#18-practice-questions)
 - [19. Twelve-week learning plan](#19-twelve-week-learning-plan)
+- [Supplement: additional network foundations](#supplement-additional-network-foundations)
 - [20. Official references and further study](#20-official-references-and-further-study)
 
 ---
@@ -993,6 +994,147 @@ Follow the author's numbered series in order. The first three are the highest pr
 | Week 10 | [Kubernetes tutorials](https://kubernetes.io/docs/tutorials/) and [Kubernetes networking](https://kubernetes.io/docs/concepts/services-networking/) | Start with Kubernetes Basics, then learn Pods, Services, and traffic paths. |
 | Week 10, optional | [Kubernetes training](https://kubernetes.io/training/) | Find the free introductory course; certificates or other offerings may cost extra. |
 
+
+---
+
+## Supplement: additional network foundations
+
+The guide already covers subnetting, routing, ARP, TCP/UDP, ports, DNS/DHCP, firewalls, VLANs, cloud networking, and containers. A review of the [Computer Networks topic navigation](https://www.geeksforgeeks.org/computer-networks/basics-computer-networking/) surfaced these foundations that benefit from more detail. The explanations and diagrams below are original summaries.
+
+### Network scope, architecture, and topology
+
+**PAN, LAN, CAN, MAN, and WAN** roughly describe geographic scope; the boundaries are practical conventions, not strict size or speed limits. **Client-server** describes a service relationship in which a client requests work from a server. **Peer-to-peer (P2P)** allows endpoints to provide resources directly to one another; a system can combine both patterns.
+
+Networks can also be classified by delivery pattern: a **broadcast** link can deliver a transmission to all attached nodes, while **point-to-point** links connect pairs of nodes and may require forwarding across several hops. This classification is separate from geographic scope and topology.
+
+**Topology** describes physical connections or logical data paths. A star is common in switched Ethernet, while mesh links can provide alternate paths. Bus and ring designs are useful to recognize conceptually; real deployments may combine patterns.
+
+| Topology | Shape | Trade-off |
+|---|---|---|
+| Star | Endpoints connect to a central switch or access point. | Easy to extend and troubleshoot; the central device is important. |
+| Mesh | Nodes have multiple interconnections. | Alternate paths improve resilience, at the cost of more links and complexity. |
+| Bus / ring | Nodes share a backbone / form a loop. | Simple models for shared or cyclic paths; fault behavior depends on the technology. |
+| Tree / hybrid | Multiple stars or other patterns are joined hierarchically. | Scales by levels, but depends on correct design and redundant uplinks. |
+
+```mermaid
+flowchart LR
+  subgraph Star["Star topology"]
+    SW["Switch"] --- A["Host A"]
+    SW --- B["Host B"]
+    SW --- C["Host C"]
+  end
+  subgraph Mesh["Partial mesh"]
+    R1["Router 1"] --- R2["Router 2"]
+    R2 --- R3["Router 3"]
+    R1 --- R3
+  end
+```
+
+Public/private access and intranet/extranet describe ownership or who is allowed to use a network, not its geographic size. An intranet serves an organization's internal users; an extranet grants selected external partners controlled access.
+
+### Transmission media and direction
+
+**Guided media** carry signals along a physical path; **unguided media** transmit through space. Choice depends on distance, capacity, interference, installation, mobility, and cost.
+
+| Medium | Typical use or consideration |
+|---|---|
+| Twisted-pair copper | Common Ethernet cabling; practical distances and performance depend on cable category and installation. |
+| Coaxial cable | Shielded copper used by some broadband and video access systems. |
+| Optical fiber | Carries light; useful for high capacity and longer links, with transceivers and handling appropriate to the fiber type. |
+| Radio, microwave, and infrared | Wireless links such as Wi-Fi, cellular, point-to-point radio, satellite, and short-range line-of-sight systems. |
+
+```mermaid
+flowchart TD
+  M["Transmission media"] --> G["Guided: follows a physical path"]
+  M --> U["Unguided: travels through space"]
+  G --> Cu["Copper: twisted pair or coax"]
+  G --> F["Optical fiber"]
+  U --> R["Radio: Wi-Fi or cellular"]
+  U --> MW["Microwave: fixed or satellite links"]
+  U --> IR["Infrared: short-range, often line of sight"]
+```
+
+Transmission **direction** is separate from the medium:
+
+| Mode | Direction | Example |
+|---|---|---|
+| Simplex | One way only | A one-way sensor broadcast. |
+| Half-duplex | Both ways, but not at the same time | A shared radio channel or walkie-talkie. |
+| Full-duplex | Both ways at the same time | A switched Ethernet link. |
+
+Attenuation weakens a signal; noise and interference can obscure it. Repeating or amplifying a signal does not recover information already lost, so link quality and error handling still matter.
+
+### Device roles and the path through a network
+
+| Device | Main job |
+|---|---|
+| Repeater / hub | Regenerates or repeats signals at the physical level; a hub sends received bits out to its other ports. Hubs are largely historical. |
+| Bridge / switch | Forwards link-layer frames using MAC addresses. A switch is a multiport bridge; VLANs define separate Layer 2 broadcast domains. |
+| Wireless access point | Connects Wi-Fi clients to a wired LAN, commonly by bridging at Layer 2. A home Wi-Fi router often combines an AP, switch, router, and firewall. |
+| Router | Forwards IP packets between networks using a routing table and a next hop. |
+| Brouter | A legacy term for a device combining bridge and router behavior; modern switches and routers usually provide these functions separately. |
+| Modem | Adapts signaling to an access technology; the exact function depends on the medium and provider. |
+| Firewall | Applies traffic policy. It can be a software feature or appliance and may inspect different protocol layers. |
+
+A **gateway** can mean the next hop a host uses to leave its subnet (often a router), or a system that connects unlike protocols. Check the context rather than assuming it names one specific device.
+
+At each routed hop, the IP packet is placed into a link-layer frame for that hop. The frame's MAC addresses normally change at the router; the packet's IP source and destination normally remain the same unless a function such as NAT changes them.
+
+```mermaid
+flowchart LR
+  A["Host A"] -->|"Frame to gateway MAC<br/>IP packet: A to B"| R["Router"]
+  R -->|"New frame for next link<br/>same IP packet"| N["Next-hop network"]
+  N --> B["Host B"]
+```
+
+### Frames, IP packets, and network-layer control
+
+| Unit | Addressing / purpose |
+|---|---|
+| Ethernet frame | Uses source and destination MAC addresses for delivery on one local link; an optional VLAN tag identifies a VLAN, and an FCS detects many frame errors. |
+| IP packet | Uses source and destination IP addresses for delivery across networks. Routers make forwarding decisions from the destination prefix. |
+| TCP segment / UDP datagram | Uses port numbers to identify transport endpoints on a host. |
+
+**Framing** marks where a link-layer frame begins and ends; protocols use techniques such as length fields or delimiters. Error detection can identify corruption, while retransmission and link-level flow control are protocol-dependent. Some full-duplex protocols **piggyback** an acknowledgment onto a data frame traveling in the reverse direction, avoiding a separate acknowledgment frame when practical.
+
+An IPv4 header carries control information as well as addresses. Important fields to recognize include:
+
+- **Source and destination:** the IP endpoints for the packet.
+- **TTL:** reduced by each router; when it reaches zero the packet is discarded, helping prevent endless loops.
+- **Protocol:** identifies the next payload, such as TCP, UDP, or ICMP.
+- **Total length and fragmentation fields:** describe the packet size and, when needed, its fragments.
+- **Header checksum:** detects errors in the IPv4 header, not the whole payload.
+- **DSCP/ECN:** can mark traffic class and congestion information; markings only help when the network honors them.
+
+IPv6 has a different, simplified base header and uses a hop limit instead of TTL. IPv6 routers do not fragment packets in transit.
+
+Keep related control functions distinct: **ARP** resolves a local IPv4 next hop to a link-layer address; **ICMP** carries network diagnostics and error messages; and routing protocols such as **RIP, OSPF, and BGP** exchange reachability information used to build routes. A router then forwards packets using its installed routes. Class A/B/C are historical IPv4 categories; modern address planning uses CIDR prefixes.
+
+### Upper-layer concepts and network services
+
+The OSI **session** and **presentation** layers are useful ways to discuss conversations, data representation, compression, and cryptographic protection. They are not usually separate boxes in a modern TCP/IP implementation; applications and libraries provide these functions. SSL is obsolete; use current TLS implementations instead. PPTP is also obsolete and should not be chosen for new secure VPNs.
+
+The **Internet** is the interconnected network infrastructure; the **World Wide Web (WWW)** is one service that uses it, commonly through HTTP(S). Email is another service. MIME labels the type and encoding of content in a message; it is not itself a mail-delivery transport protocol.
+
+A **content delivery network (CDN)** caches eligible content at distributed edge locations. DNS or anycast may direct a client toward an edge; a cache hit is served there, while a miss may be fetched from the origin. Exact selection and cache behavior depend on the CDN and configuration.
+
+```mermaid
+flowchart LR
+  U["User's browser"] --> D["DNS / edge selection"]
+  D --> E["Nearby CDN edge"]
+  U -->|"Content request"| E
+  E -->|"Cache hit"| U
+  E -->|"Cache miss"| O["Origin server"]
+  O --> E
+```
+
+### Quality of service, security, and wireless
+
+**Quality of service (QoS)** manages traffic when network resources are constrained. Useful measures include throughput, latency, jitter (variation in delay), and packet loss. Classification, queues, scheduling, and shaping can prioritize traffic, but QoS cannot create capacity or replace application-level resilience.
+
+Authentication verifies an identity; authorization decides what that identity may do; encryption protects data confidentiality. **MAC filtering** can help organize a small allow-list, but MAC addresses can be observed or spoofed, so it is not a substitute for strong Wi-Fi authentication and encryption.
+
+Wi-Fi (IEEE 802.11) provides local wireless networking, Bluetooth commonly connects nearby personal devices, and cellular systems provide wide-area mobile access. All share finite radio spectrum and can be affected by distance, obstacles, interference, and congestion. Standards and security recommendations evolve, so check current vendor and standards guidance when choosing equipment.
 
 ---
 
